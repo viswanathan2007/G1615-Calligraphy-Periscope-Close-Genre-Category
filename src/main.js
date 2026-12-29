@@ -7,6 +7,7 @@ import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryH
 import { drawPeriscopeCone } from "./periscope.js";
 import { createCorridorNodes, updateCorridorNodes, allCorridorsSpotted, drawCorridorNodes } from "./corridors.js";
 import { createSentries, updateSentries, checkSentryDetection, drawSentries } from "./sentries.js";
+import { createInkSpills, updateInkSpills, checkInkSpillCollision, drawInkSpills } from "./inkSpills.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -23,6 +24,9 @@ let corridors = createCorridorNodes([
 let sentries = createSentries([
   { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
   { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
+]);
+let inkSpills = createInkSpills([
+  { x: 480, y: 260, minRadius: 16, maxRadius: 44, activeDelay: 4 },
 ]);
 let lastTime = 0;
 
@@ -41,6 +45,9 @@ function startGame(level = 1) {
   sentries = createSentries([
     { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
     { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
+  ]);
+  inkSpills = createInkSpills([
+    { x: 480, y: 260, minRadius: 16, maxRadius: 44, activeDelay: 4 },
   ]);
 }
 
@@ -86,9 +93,15 @@ function update(dt) {
     }
 
     updateSentries(sentries, dt);
+    updateInkSpills(inkSpills, gameState.elapsedTime, dt);
     if (checkSentryDetection(sentries, player)) {
       gameState.current = STATES.GAME_OVER;
       gameState.loseReason = "Detected by patrolling sentry!";
+      return;
+    }
+    if (checkInkSpillCollision(inkSpills, player, gameState.elapsedTime)) {
+      gameState.current = STATES.GAME_OVER;
+      gameState.loseReason = "Trapped in blotting ink spill!";
       return;
     }
     updateCorridorNodes(corridors, player, dt);
@@ -111,6 +124,7 @@ function render() {
     ctx.fillStyle = "#5c4938";
     ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
   } else if (gameState.current === STATES.PLAYING) {
+    drawInkSpills(ctx, inkSpills, gameState.elapsedTime);
     drawCorridorNodes(ctx, corridors);
     drawSentries(ctx, sentries);
     drawPeriscopeCone(ctx, player);
