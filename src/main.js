@@ -6,7 +6,7 @@ import { createInputController } from "./input.js";
 import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
 import { drawPeriscopeCone } from "./periscope.js";
 import { createCorridorNodes, updateCorridorNodes, allCorridorsSpotted, drawCorridorNodes } from "./corridors.js";
-import { createSentries, updateSentries, drawSentries } from "./sentries.js";
+import { createSentries, updateSentries, checkSentryDetection, drawSentries } from "./sentries.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -86,6 +86,11 @@ function update(dt) {
     }
 
     updateSentries(sentries, dt);
+    if (checkSentryDetection(sentries, player)) {
+      gameState.current = STATES.GAME_OVER;
+      gameState.loseReason = "Detected by patrolling sentry!";
+      return;
+    }
     updateCorridorNodes(corridors, player, dt);
     if (allCorridorsSpotted(corridors)) {
       gameState.current = STATES.VICTORY;

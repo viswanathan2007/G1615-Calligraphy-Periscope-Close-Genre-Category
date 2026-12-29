@@ -32,6 +32,33 @@ export function updateSentries(sentries, dt) {
   }
 }
 
+export function checkSentryDetection(sentries, player) {
+  for (const s of sentries) {
+    const dx = player.x - s.x;
+    const dy = player.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Direct body collision
+    if (dist <= s.radius + player.radius - 2) {
+      s.alert = true;
+      return true;
+    }
+
+    // Vision cone detection
+    if (dist <= s.visionRange) {
+      const angleToPlayer = Math.atan2(dy, dx);
+      let diff = angleToPlayer - s.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) <= s.visionHalfAngle) {
+        s.alert = true;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function drawSentries(ctx, sentries) {
   for (const s of sentries) {
     ctx.save();
