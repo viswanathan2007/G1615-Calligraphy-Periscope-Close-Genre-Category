@@ -1,11 +1,13 @@
-// Calligraphy Periscope - Phase 3: Scroll Parchment Studio Rendering
+// Calligraphy Periscope - Phase 4: Player Periscope Rig Entity
 import { STATES, createGameState } from "./gameState.js";
 import { drawParchmentStudio } from "./studio.js";
+import { createPlayer, drawPlayer } from "./player.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const gameState = createGameState();
+let player = createPlayer();
 let lastTime = 0;
 
 function startGame(level = 1) {
@@ -13,6 +15,7 @@ function startGame(level = 1) {
   gameState.level = level;
   gameState.elapsedTime = 0;
   gameState.loseReason = "";
+  player = createPlayer();
 }
 
 function restartLevel() {
@@ -53,6 +56,7 @@ function render() {
     ctx.fillStyle = "#5c4938";
     ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
   } else if (gameState.current === STATES.PLAYING) {
+    drawPlayer(ctx, player);
     ctx.font = "bold 20px Georgia, serif";
     ctx.fillText(`Level ${gameState.level} — Time: ${gameState.elapsedTime.toFixed(1)}s`, canvas.width / 2, 56);
     ctx.font = "15px Georgia, serif";
