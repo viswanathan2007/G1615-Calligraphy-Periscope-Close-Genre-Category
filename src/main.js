@@ -4,6 +4,7 @@ import { drawParchmentStudio } from "./studio.js";
 import { createPlayer, clampPlayerToStudio, drawPlayer } from "./player.js";
 import { createInputController } from "./input.js";
 import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
+import { drawPeriscopeCone } from "./periscope.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -79,6 +80,7 @@ function render() {
     ctx.fillStyle = "#5c4938";
     ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
   } else if (gameState.current === STATES.PLAYING) {
+    drawPeriscopeCone(ctx, player);
     drawPlayer(ctx, player);
     drawDualBatteryHUD(ctx, battery, 36, 28);
     ctx.font = "bold 20px Georgia, serif";
