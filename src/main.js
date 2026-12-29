@@ -1,8 +1,45 @@
-// Calligraphy Periscope - Phase 1: Canvas & Scaffolding
+// Calligraphy Periscope - Phase 2: Core Game Loop & State Machine
+import { STATES, createGameState } from "./gameState.js";
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-function drawPlaceholder() {
+const gameState = createGameState();
+let lastTime = 0;
+
+function startGame(level = 1) {
+  gameState.current = STATES.PLAYING;
+  gameState.level = level;
+  gameState.elapsedTime = 0;
+  gameState.loseReason = "";
+}
+
+function restartLevel() {
+  startGame(gameState.level);
+}
+
+window.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  if (key === "r") {
+    restartLevel();
+  } else if (key === "enter" || key === " ") {
+    if (gameState.current === STATES.MENU) {
+      startGame(1);
+    } else if (gameState.current === STATES.LEVEL_COMPLETE) {
+      startGame(2);
+    } else if (gameState.current === STATES.GAME_OVER || gameState.current === STATES.VICTORY) {
+      startGame(1);
+    }
+  }
+});
+
+function update(dt) {
+  if (gameState.current === STATES.PLAYING) {
+    gameState.elapsedTime += dt;
+  }
+}
+
+function render() {
   ctx.fillStyle = "#f4ebd9";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -11,13 +48,47 @@ function drawPlaceholder() {
   ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
 
   ctx.fillStyle = "#2b2118";
-  ctx.font = "bold 28px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText("Calligraphy Periscope", canvas.width / 2, canvas.height / 2 - 12);
 
-  ctx.font = "16px Georgia, serif";
-  ctx.fillStyle = "#5c4938";
-  ctx.fillText("Ink-Stroke Simulation — Initializing...", canvas.width / 2, canvas.height / 2 + 20);
+  if (gameState.current === STATES.MENU) {
+    ctx.font = "bold 32px Georgia, serif";
+    ctx.fillText("Calligraphy Periscope", canvas.width / 2, canvas.height / 2 - 30);
+    ctx.font = "18px Georgia, serif";
+    ctx.fillStyle = "#5c4938";
+    ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
+  } else if (gameState.current === STATES.PLAYING) {
+    ctx.font = "bold 20px Georgia, serif";
+    ctx.fillText(`Level ${gameState.level} — Time: ${gameState.elapsedTime.toFixed(1)}s`, canvas.width / 2, 56);
+    ctx.font = "15px Georgia, serif";
+    ctx.fillStyle = "#5c4938";
+    ctx.fillText("Press R for Instant Restart", canvas.width / 2, canvas.height - 32);
+  } else if (gameState.current === STATES.GAME_OVER) {
+    ctx.font = "bold 32px Georgia, serif";
+    ctx.fillStyle = "#8b1e1e";
+    ctx.fillText("Ink Spill / Detected!", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.font = "18px Georgia, serif";
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText("Press R or ENTER to Restart", canvas.width / 2, canvas.height / 2 + 20);
+  } else if (gameState.current === STATES.VICTORY) {
+    ctx.font = "bold 32px Georgia, serif";
+    ctx.fillStyle = "#1e5b34";
+    ctx.fillText("All Corridors Spotted!", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.font = "18px Georgia, serif";
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText("Press ENTER to Play Again", canvas.width / 2, canvas.height / 2 + 20);
+  }
 }
 
-drawPlaceholder();
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+
+  update(dt);
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame((ts) => {
+  lastTime = ts;
+  requestAnimationFrame(gameLoop);
+});
