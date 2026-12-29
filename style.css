@@ -27,4 +27,8 @@ canvas {
   display: block;
   background-color: #f4ebd9;
   cursor: crosshair;
+  max-width: 96vw;
+  max-height: 92vh;
+  width: auto;
+  height: auto;
 }

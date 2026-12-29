@@ -1,14 +1,17 @@
-// Calligraphy Periscope - Phase 6: Dual-Battery Gauge System
+// Calligraphy Periscope - Complete 2D Ink-Stroke Simulation
 import { STATES, createGameState } from "./gameState.js";
 import { drawParchmentStudio } from "./studio.js";
 import { createPlayer, clampPlayerToStudio, resolveWallCollisions, drawPlayer } from "./player.js";
 import { createInputController } from "./input.js";
-import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
+import { createDualBattery, updateDualBattery, hasBatteryPower } from "./battery.js";
 import { drawPeriscopeCone } from "./periscope.js";
 import { createCorridorNodes, updateCorridorNodes, allCorridorsSpotted, drawCorridorNodes } from "./corridors.js";
 import { createSentries, updateSentries, checkSentryDetection, drawSentries } from "./sentries.js";
 import { createInkSpills, updateInkSpills, checkInkSpillCollision, drawInkSpills } from "./inkSpills.js";
 import { getLevelConfig } from "./levels.js";
+import { drawHUD } from "./hud.js";
+import { playSpottedSound, playAlarmSound, playVictorySound } from "./audio.js";
+import { createParticleSystem, spawnDashParticle, updateParticles, drawParticles } from "./particles.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -21,6 +24,8 @@ let battery = createDualBattery();
 let corridors = createCorridorNodes(levelCfg.corridors);
 let sentries = createSentries(levelCfg.sentries);
 let inkSpills = createInkSpills(levelCfg.inkSpills);
+let particles = createParticleSystem();
+let lastSpottedCount = 0;
 let lastTime = 0;
 
 function startGame(level = 1) {
@@ -34,6 +39,8 @@ function startGame(level = 1) {
   corridors = createCorridorNodes(levelCfg.corridors);
   sentries = createSentries(levelCfg.sentries);
   inkSpills = createInkSpills(levelCfg.inkSpills);
+  particles = createParticleSystem();
+  lastSpottedCount = 0;
 }
 
 function restartLevel() {
@@ -62,7 +69,11 @@ function update(dt) {
     const { dx, dy } = input.getMoveVector();
     const wantsDash = input.isDashPressed() && (dx !== 0 || dy !== 0);
     player.isDashing = wantsDash && hasBatteryPower(battery);
+    if (player.isDashing) {
+      spawnDashParticle(particles, player.x, player.y);
+    }
     updateDualBattery(battery, player.isDashing, dt);
+    updateParticles(particles, dt);
     const speed = player.isDashing ? player.dashSpeed : player.baseSpeed;
     player.x += dx * speed * dt;
     player.y += dy * speed * dt;
@@ -83,15 +94,23 @@ function update(dt) {
     if (checkSentryDetection(sentries, player)) {
       gameState.current = STATES.GAME_OVER;
       gameState.loseReason = "Detected by patrolling sentry!";
+      playAlarmSound();
       return;
     }
     if (checkInkSpillCollision(inkSpills, player, gameState.elapsedTime)) {
       gameState.current = STATES.GAME_OVER;
       gameState.loseReason = "Trapped in blotting ink spill!";
+      playAlarmSound();
       return;
     }
     updateCorridorNodes(corridors, player, dt);
+    const spottedNow = corridors.filter((c) => c.spotted).length;
+    if (spottedNow > lastSpottedCount) {
+      lastSpottedCount = spottedNow;
+      playSpottedSound();
+    }
     if (allCorridorsSpotted(corridors)) {
+      playVictorySound();
       if (gameState.level === 1) {
         gameState.current = STATES.LEVEL_COMPLETE;
       } else {
@@ -108,23 +127,23 @@ function render() {
   ctx.textAlign = "center";
 
   if (gameState.current === STATES.MENU) {
-    ctx.font = "bold 32px Georgia, serif";
-    ctx.fillText("Calligraphy Periscope", canvas.width / 2, canvas.height / 2 - 30);
-    ctx.font = "18px Georgia, serif";
+    ctx.font = "bold 36px Georgia, serif";
+    ctx.fillText("Calligraphy Periscope", canvas.width / 2, canvas.height / 2 - 55);
+    ctx.font = "17px Georgia, serif";
     ctx.fillStyle = "#5c4938";
-    ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
+    ctx.fillText("Rotate your prism stalk to spot safe corridors past patrolling sentries.", canvas.width / 2, canvas.height / 2 - 15);
+    ctx.fillText("Manage your dual-battery gauge during high-speed dashes before ink spills block the route.", canvas.width / 2, canvas.height / 2 + 12);
+    ctx.font = "bold 18px Georgia, serif";
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 60);
   } else if (gameState.current === STATES.PLAYING) {
     drawInkSpills(ctx, inkSpills, gameState.elapsedTime);
     drawCorridorNodes(ctx, corridors);
     drawSentries(ctx, sentries);
+    drawParticles(ctx, particles);
     drawPeriscopeCone(ctx, player);
     drawPlayer(ctx, player);
-    drawDualBatteryHUD(ctx, battery, 36, 28);
-    ctx.font = "bold 20px Georgia, serif";
-    ctx.fillText(`Level ${gameState.level} — Time: ${gameState.elapsedTime.toFixed(1)}s`, canvas.width / 2, 56);
-    ctx.font = "15px Georgia, serif";
-    ctx.fillStyle = "#5c4938";
-    ctx.fillText("Press R for Instant Restart", canvas.width / 2, canvas.height - 32);
+    drawHUD(ctx, gameState, levelCfg, battery, corridors, player);
   } else if (gameState.current === STATES.LEVEL_COMPLETE) {
     ctx.font = "bold 32px Georgia, serif";
     ctx.fillStyle = "#1e5b34";
@@ -135,10 +154,10 @@ function render() {
   } else if (gameState.current === STATES.GAME_OVER) {
     ctx.font = "bold 32px Georgia, serif";
     ctx.fillStyle = "#8b1e1e";
-    ctx.fillText("Ink Spill / Detected!", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.fillText(gameState.loseReason || "Ink Spill / Detected!", canvas.width / 2, canvas.height / 2 - 20);
     ctx.font = "18px Georgia, serif";
     ctx.fillStyle = "#2b2118";
-    ctx.fillText("Press R or ENTER to Restart", canvas.width / 2, canvas.height / 2 + 20);
+    ctx.fillText("Press R or ENTER to Instant Restart", canvas.width / 2, canvas.height / 2 + 20);
   } else if (gameState.current === STATES.VICTORY) {
     ctx.font = "bold 32px Georgia, serif";
     ctx.fillStyle = "#1e5b34";
