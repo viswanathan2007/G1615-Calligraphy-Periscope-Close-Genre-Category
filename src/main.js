@@ -1,8 +1,9 @@
-// Calligraphy Periscope - Phase 5: Keyboard & Mouse Input Handling
+// Calligraphy Periscope - Phase 6: Dual-Battery Gauge System
 import { STATES, createGameState } from "./gameState.js";
 import { drawParchmentStudio } from "./studio.js";
 import { createPlayer, clampPlayerToStudio, drawPlayer } from "./player.js";
 import { createInputController } from "./input.js";
+import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -10,6 +11,7 @@ const ctx = canvas.getContext("2d");
 const gameState = createGameState();
 const input = createInputController(canvas);
 let player = createPlayer();
+let battery = createDualBattery();
 let lastTime = 0;
 
 function startGame(level = 1) {
@@ -18,6 +20,7 @@ function startGame(level = 1) {
   gameState.elapsedTime = 0;
   gameState.loseReason = "";
   player = createPlayer();
+  battery = createDualBattery();
 }
 
 function restartLevel() {
@@ -44,7 +47,9 @@ function update(dt) {
     gameState.elapsedTime += dt;
 
     const { dx, dy } = input.getMoveVector();
-    player.isDashing = input.isDashPressed() && (dx !== 0 || dy !== 0);
+    const wantsDash = input.isDashPressed() && (dx !== 0 || dy !== 0);
+    player.isDashing = wantsDash && hasBatteryPower(battery);
+    updateDualBattery(battery, player.isDashing, dt);
     const speed = player.isDashing ? player.dashSpeed : player.baseSpeed;
     player.x += dx * speed * dt;
     player.y += dy * speed * dt;
@@ -75,6 +80,7 @@ function render() {
     ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
   } else if (gameState.current === STATES.PLAYING) {
     drawPlayer(ctx, player);
+    drawDualBatteryHUD(ctx, battery, 36, 28);
     ctx.font = "bold 20px Georgia, serif";
     ctx.fillText(`Level ${gameState.level} — Time: ${gameState.elapsedTime.toFixed(1)}s`, canvas.width / 2, 56);
     ctx.font = "15px Georgia, serif";
