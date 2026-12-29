@@ -6,6 +6,7 @@ import { createInputController } from "./input.js";
 import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
 import { drawPeriscopeCone } from "./periscope.js";
 import { createCorridorNodes, updateCorridorNodes, allCorridorsSpotted, drawCorridorNodes } from "./corridors.js";
+import { createSentries, updateSentries, drawSentries } from "./sentries.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -18,6 +19,10 @@ let corridors = createCorridorNodes([
   { x: 300, y: 180 },
   { x: 540, y: 420 },
   { x: 780, y: 260 },
+]);
+let sentries = createSentries([
+  { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
+  { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
 ]);
 let lastTime = 0;
 
@@ -32,6 +37,10 @@ function startGame(level = 1) {
     { x: 300, y: 180 },
     { x: 540, y: 420 },
     { x: 780, y: 260 },
+  ]);
+  sentries = createSentries([
+    { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
+    { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
   ]);
 }
 
@@ -76,6 +85,7 @@ function update(dt) {
       player.angle = Math.atan2(m.y - player.y, m.x - player.x);
     }
 
+    updateSentries(sentries, dt);
     updateCorridorNodes(corridors, player, dt);
     if (allCorridorsSpotted(corridors)) {
       gameState.current = STATES.VICTORY;
@@ -97,6 +107,7 @@ function render() {
     ctx.fillText("Press ENTER or SPACE to Begin", canvas.width / 2, canvas.height / 2 + 15);
   } else if (gameState.current === STATES.PLAYING) {
     drawCorridorNodes(ctx, corridors);
+    drawSentries(ctx, sentries);
     drawPeriscopeCone(ctx, player);
     drawPlayer(ctx, player);
     drawDualBatteryHUD(ctx, battery, 36, 28);
