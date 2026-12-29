@@ -25,6 +25,21 @@ export function clampPlayerToStudio(player) {
   player.y = Math.max(minY, Math.min(maxY, player.y));
 }
 
+export function resolveWallCollisions(player, walls) {
+  for (const w of walls) {
+    const closestX = Math.max(w.x, Math.min(player.x, w.x + w.w));
+    const closestY = Math.max(w.y, Math.min(player.y, w.y + w.h));
+    const dx = player.x - closestX;
+    const dy = player.y - closestY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < player.radius && dist > 0) {
+      const overlap = player.radius - dist;
+      player.x += (dx / dist) * overlap;
+      player.y += (dy / dist) * overlap;
+    }
+  }
+}
+
 export function drawPlayer(ctx, player) {
   ctx.save();
   ctx.translate(player.x, player.y);

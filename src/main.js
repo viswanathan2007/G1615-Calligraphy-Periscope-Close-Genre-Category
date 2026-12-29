@@ -1,33 +1,26 @@
 // Calligraphy Periscope - Phase 6: Dual-Battery Gauge System
 import { STATES, createGameState } from "./gameState.js";
 import { drawParchmentStudio } from "./studio.js";
-import { createPlayer, clampPlayerToStudio, drawPlayer } from "./player.js";
+import { createPlayer, clampPlayerToStudio, resolveWallCollisions, drawPlayer } from "./player.js";
 import { createInputController } from "./input.js";
 import { createDualBattery, updateDualBattery, hasBatteryPower, drawDualBatteryHUD } from "./battery.js";
 import { drawPeriscopeCone } from "./periscope.js";
 import { createCorridorNodes, updateCorridorNodes, allCorridorsSpotted, drawCorridorNodes } from "./corridors.js";
 import { createSentries, updateSentries, checkSentryDetection, drawSentries } from "./sentries.js";
 import { createInkSpills, updateInkSpills, checkInkSpillCollision, drawInkSpills } from "./inkSpills.js";
+import { getLevelConfig } from "./levels.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const gameState = createGameState();
 const input = createInputController(canvas);
-let player = createPlayer();
+let levelCfg = getLevelConfig(1);
+let player = createPlayer(levelCfg.playerStart.x, levelCfg.playerStart.y);
 let battery = createDualBattery();
-let corridors = createCorridorNodes([
-  { x: 300, y: 180 },
-  { x: 540, y: 420 },
-  { x: 780, y: 260 },
-]);
-let sentries = createSentries([
-  { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
-  { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
-]);
-let inkSpills = createInkSpills([
-  { x: 480, y: 260, minRadius: 16, maxRadius: 44, activeDelay: 4 },
-]);
+let corridors = createCorridorNodes(levelCfg.corridors);
+let sentries = createSentries(levelCfg.sentries);
+let inkSpills = createInkSpills(levelCfg.inkSpills);
 let lastTime = 0;
 
 function startGame(level = 1) {
@@ -35,20 +28,12 @@ function startGame(level = 1) {
   gameState.level = level;
   gameState.elapsedTime = 0;
   gameState.loseReason = "";
-  player = createPlayer();
+  levelCfg = getLevelConfig(level);
+  player = createPlayer(levelCfg.playerStart.x, levelCfg.playerStart.y);
   battery = createDualBattery();
-  corridors = createCorridorNodes([
-    { x: 300, y: 180 },
-    { x: 540, y: 420 },
-    { x: 780, y: 260 },
-  ]);
-  sentries = createSentries([
-    { waypoints: [{ x: 380, y: 140 }, { x: 380, y: 480 }], speed: 95 },
-    { waypoints: [{ x: 660, y: 480 }, { x: 660, y: 140 }], speed: 110 },
-  ]);
-  inkSpills = createInkSpills([
-    { x: 480, y: 260, minRadius: 16, maxRadius: 44, activeDelay: 4 },
-  ]);
+  corridors = createCorridorNodes(levelCfg.corridors);
+  sentries = createSentries(levelCfg.sentries);
+  inkSpills = createInkSpills(levelCfg.inkSpills);
 }
 
 function restartLevel() {
@@ -81,6 +66,7 @@ function update(dt) {
     const speed = player.isDashing ? player.dashSpeed : player.baseSpeed;
     player.x += dx * speed * dt;
     player.y += dy * speed * dt;
+    resolveWallCollisions(player, levelCfg.walls);
     clampPlayerToStudio(player);
 
     const rotDelta = input.getRotateDelta();
@@ -112,7 +98,7 @@ function update(dt) {
 }
 
 function render() {
-  drawParchmentStudio(ctx, []);
+  drawParchmentStudio(ctx, gameState.current === STATES.PLAYING ? levelCfg.walls : []);
 
   ctx.fillStyle = "#2b2118";
   ctx.textAlign = "center";
