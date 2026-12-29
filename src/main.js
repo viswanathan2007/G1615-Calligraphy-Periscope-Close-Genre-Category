@@ -92,7 +92,11 @@ function update(dt) {
     }
     updateCorridorNodes(corridors, player, dt);
     if (allCorridorsSpotted(corridors)) {
-      gameState.current = STATES.VICTORY;
+      if (gameState.level === 1) {
+        gameState.current = STATES.LEVEL_COMPLETE;
+      } else {
+        gameState.current = STATES.VICTORY;
+      }
     }
   }
 }
@@ -121,6 +125,13 @@ function render() {
     ctx.font = "15px Georgia, serif";
     ctx.fillStyle = "#5c4938";
     ctx.fillText("Press R for Instant Restart", canvas.width / 2, canvas.height - 32);
+  } else if (gameState.current === STATES.LEVEL_COMPLETE) {
+    ctx.font = "bold 32px Georgia, serif";
+    ctx.fillStyle = "#1e5b34";
+    ctx.fillText("Level 1 Complete!", canvas.width / 2, canvas.height / 2 - 20);
+    ctx.font = "18px Georgia, serif";
+    ctx.fillStyle = "#2b2118";
+    ctx.fillText("Press ENTER or SPACE for Level 2: High-Pressure Finale", canvas.width / 2, canvas.height / 2 + 20);
   } else if (gameState.current === STATES.GAME_OVER) {
     ctx.font = "bold 32px Georgia, serif";
     ctx.fillStyle = "#8b1e1e";
