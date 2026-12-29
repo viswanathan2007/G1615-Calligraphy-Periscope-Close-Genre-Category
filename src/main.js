@@ -1,12 +1,14 @@
-// Calligraphy Periscope - Phase 4: Player Periscope Rig Entity
+// Calligraphy Periscope - Phase 5: Keyboard & Mouse Input Handling
 import { STATES, createGameState } from "./gameState.js";
 import { drawParchmentStudio } from "./studio.js";
-import { createPlayer, drawPlayer } from "./player.js";
+import { createPlayer, clampPlayerToStudio, drawPlayer } from "./player.js";
+import { createInputController } from "./input.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const gameState = createGameState();
+const input = createInputController(canvas);
 let player = createPlayer();
 let lastTime = 0;
 
@@ -40,6 +42,22 @@ window.addEventListener("keydown", (e) => {
 function update(dt) {
   if (gameState.current === STATES.PLAYING) {
     gameState.elapsedTime += dt;
+
+    const { dx, dy } = input.getMoveVector();
+    player.isDashing = input.isDashPressed() && (dx !== 0 || dy !== 0);
+    const speed = player.isDashing ? player.dashSpeed : player.baseSpeed;
+    player.x += dx * speed * dt;
+    player.y += dy * speed * dt;
+    clampPlayerToStudio(player);
+
+    const rotDelta = input.getRotateDelta();
+    if (rotDelta !== 0) {
+      player.angle += rotDelta * 3.2 * dt;
+      input.getMouse().active = false;
+    } else if (input.getMouse().active) {
+      const m = input.getMouse();
+      player.angle = Math.atan2(m.y - player.y, m.x - player.x);
+    }
   }
 }
 
