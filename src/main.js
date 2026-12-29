@@ -1,5 +1,6 @@
-// Calligraphy Periscope - Phase 2: Core Game Loop & State Machine
+// Calligraphy Periscope - Phase 3: Scroll Parchment Studio Rendering
 import { STATES, createGameState } from "./gameState.js";
+import { drawParchmentStudio } from "./studio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -40,12 +41,7 @@ function update(dt) {
 }
 
 function render() {
-  ctx.fillStyle = "#f4ebd9";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.strokeStyle = "#2b2118";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+  drawParchmentStudio(ctx, []);
 
   ctx.fillStyle = "#2b2118";
   ctx.textAlign = "center";
